@@ -1,0 +1,9 @@
+# Consolidated dependencies for the EE 342 course JupyterHub.
+# Install with: pip install -r requirements.txt
+numpy
+scipy
+librosa
+soundfile
+matplotlib
+# Uncomment if torch is needed and not pre-installed on JupyterHub:
+# torch

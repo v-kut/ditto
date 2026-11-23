@@ -1,0 +1,48 @@
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+
+# Large audio datasets & generated binary indices (tracked manifests live in data/)
+data/raw/
+data/processed/
+data/index/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.npy
+*.npz
+*.pt
+*.pth
+*.onnx
+*.sqlite
+*.db
+
+# Course assignment PDF (local Canvas export, not redistributed)
+Final Project.pdf
+
+# Site / Bun / Astro / Wrangler
+node_modules/
+site/node_modules/
+site/dist/
+site/.astro/
+site/.wrangler/
+dist/
+.astro/
+.wrangler/
+site/shots/
+.env
+.env.production
+.env*.local
+
+# Logs & OS
+npm-debug.log*
+.DS_Store

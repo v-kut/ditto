@@ -1,0 +1,29 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint-site:
+      glob: "site/**/*.{js,mjs,ts,astro,css,json,jsonc,svg}"
+      run: bun --cwd site run check
+    lint-python:
+      glob: "experiments/**/*.py"
+      run: >-
+        if command -v ruff >/dev/null; then ruff check {staged_files};
+        else echo "ruff not installed, skipping Python lint"; fi
+    reuse:
+      run: >-
+        if command -v reuse >/dev/null; then reuse lint;
+        else echo "reuse not installed, skipping REUSE lint (pipx install reuse)"; fi
+
+commit-msg:
+  commands:
+    "lint commit message":
+      run: NODE_PATH=./site/node_modules bun --bun ./site/node_modules/.bin/commitlint --edit {1}
+
+pre-push:
+  commands:
+    lint-site:
+      run: bun --cwd site run check
+    typecheck-site:
+      run: bun --cwd site run typecheck
+    test-site:
+      run: bun --cwd site test

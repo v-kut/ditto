@@ -1,0 +1,13 @@
+version = 1
+SPDX-PackageName = "ditto"
+SPDX-PackageSupplier = "Vsevolod Kutsyn <code@vkut.me>"
+SPDX-PackageDownloadLocation = "https://github.com/v-kut/ditto"
+
+# everything in the repository
+[[annotations]]
+path = ["**"]
+SPDX-FileCopyrightText = [
+	"2026 Vsevolod Kutsyn <code@vkut.me>",
+	"2026 Eric Liu",
+]
+SPDX-License-Identifier = "MIT"
