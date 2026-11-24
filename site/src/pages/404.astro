@@ -1,0 +1,557 @@
+---
+import logoDark from "@/assets/logo-dark.svg";
+import logoLight from "@/assets/logo-light.svg";
+import Document from "@/layouts/document.astro";
+import { SITE } from "@/lib/site.ts";
+
+// Build-time exact 404 Hz waveform (4.04 cycles across 10 ms + 1 extra cycle for seamless CSS drift)
+const FREQ = 404;
+const FS = 48_000;
+const WINDOW_SEC = 0.01;
+const CYCLE_SVG_W = 1000 / (FREQ * WINDOW_SEC); // 247.52475 SVG units = 1 exact cycle
+const LOG_MIN = 50;
+const LOG_MAX = FS / 2;
+const LOG_DENOM = Math.log(LOG_MAX / LOG_MIN);
+const logX = (hz: number) => (Math.log(Math.max(LOG_MIN, hz) / LOG_MIN) / LOG_DENOM) * 1000;
+
+const TOTAL_X = 1000 + CYCLE_SVG_W;
+const wavePoints = Array.from({ length: 301 }, (_, i) => {
+	const xNum = (i / 300) * TOTAL_X;
+	const t = (xNum / 1000) * WINDOW_SEC;
+	const y = (100 - 66 * Math.sin(2 * Math.PI * FREQ * t)).toFixed(1);
+	return `${xNum.toFixed(1)},${y}`;
+}).join(" ");
+
+// Approximate Blackman main-lobe + sidelobe envelope for a 404 Hz sine (N = 2048, df = 23.44 Hz)
+const DF = FS / 2048;
+const targetBin = FREQ / DF;
+const specPts: string[] = [];
+for (let b = 2; b <= 1024; b++) {
+	const lo = (b - 0.5) * DF;
+	const hi = (b + 0.5) * DF;
+	if (hi < LOG_MIN || lo > LOG_MAX) continue;
+	const d = Math.abs(b - targetBin);
+	let db = -96;
+	if (d < 3.2) {
+		const w = Math.cos((Math.PI * d) / 6.4);
+		db = -12 + 20 * Math.log10(Math.max(1e-4, w ** 3));
+	} else if (d < 9) {
+		db = -70 - (d - 3.2) * 4.2 + 4 * Math.cos(d * 2.4);
+	}
+	const clamped = Math.max(-100, Math.min(0, db));
+	const x0 = logX(Math.max(LOG_MIN, lo));
+	const x1 = logX(Math.min(LOG_MAX, hi));
+	const y = (-clamped / 100) * 120;
+	if (specPts.length === 0) specPts.push(`M${x0.toFixed(1)},${y.toFixed(1)}`);
+	else specPts.push(`L${x0.toFixed(1)},${y.toFixed(1)}`);
+	specPts.push(`L${x1.toFixed(1)},${y.toFixed(1)}`);
+}
+const specLinePath = specPts.join(" ");
+const specFillPath = `${specLinePath} L1000,120 L0,120 Z`;
+const semiX = logX(681).toFixed(1);
+const freqMajors = [50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000];
+const waveGridX = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+const timeTicks = ["0", "2", "4", "6", "8", "10 ms"];
+---
+
+<Document title="404 - Page not found · ditto" description="Page not found." noindex={true}>
+	<section class="poster-stage err-stage" data-err-stage data-tone="off">
+		<!-- Row 1: Minimal Swiss Header matching index masthead height -->
+		<header class="poster-band">
+			<div class="poster-frame brand-cell err-header">
+				<a class="brand-link" href="/">
+					<img class="brand-mark mark-light" src={logoLight.src} alt="" width="24" height="22" />
+					<img class="brand-mark mark-dark" src={logoDark.src} alt="" width="24" height="22" />
+					<span class="brand-word">{SITE.name}</span>
+				</a>
+
+				<div class="brand-icons">
+					<button
+						type="button"
+						class="rail-btn icon-only"
+						data-theme-toggle
+						aria-label="Toggle color appearance"
+					>
+						<svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" aria-hidden="true">
+							<circle cx="12" cy="12" r="4" />
+							<path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+						</svg>
+						<svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" aria-hidden="true">
+							<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+						</svg>
+					</button>
+					<a class="rail-btn icon-only" href={SITE.repo} target="_blank" rel="noopener noreferrer">
+						<span class="sr-only">Source on GitHub</span>
+						<span aria-hidden="true">↗</span>
+					</a>
+				</div>
+			</div>
+		</header>
+
+		<!-- Row 2: Swiss Split 404 Editorial Band -->
+		<section class="poster-band err-hero-band" aria-labelledby="err-heading">
+			<div class="poster-frame err-hero-grid">
+				<div class="err-num-cell">
+					<h1 id="err-heading" class="err-code tabular">404</h1>
+				</div>
+
+				<div class="err-info-cell">
+					<div class="err-copy-block">
+						<p class="err-kicker">Page not found</p>
+						<p class="err-desc">
+							Nothing exists at <span class="err-path tabular" data-err-path>this address</span> - only a 404 Hz sine wave.
+						</p>
+					</div>
+
+					<div class="err-actions">
+						<a class="listen-action err-home-btn" href="/">← Back to ditto</a>
+						<button type="button" class="rail-btn err-tone-btn" data-tone-btn>
+							<span class="action-indicator err-dot" aria-hidden="true"></span>
+							<span data-tone-label>Play 404 Hz</span>
+						</button>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Row 3: Unobstructed Full-Bleed Dual-Band 404 Hz Plot -->
+		<div class="poster-band plot-band err-plot-band">
+			<div class="poster-frame plot-frame err-plot-frame">
+				<div class="wave-plot err-wave-plot">
+					<svg class="err-svg" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+						<line class="grid-h" x1="0" y1="50" x2="1000" y2="50" />
+						<line class="grid-h" x1="0" y1="150" x2="1000" y2="150" />
+						{waveGridX.map((x) => <line class="grid-v" x1={x} y1="0" x2={x} y2="200" />)}
+						<line class="flatline" x1="0" y1="100" x2="1000" y2="100" />
+						<g class="sine-shift">
+							<polyline class="sine-wave" points={wavePoints} fill="none" />
+						</g>
+					</svg>
+
+					<span class="y-tick y-wave-top tabular" aria-hidden="true">+1.0</span>
+					<span class="y-tick y-wave-mid tabular" aria-hidden="true">0.0</span>
+					<span class="y-tick y-wave-bot tabular" aria-hidden="true">-1.0</span>
+
+					<div class="time-ruler tabular" aria-hidden="true">
+						{
+							timeTicks.map((label, i) => (
+								<span
+									class:list={[
+										"ruler-tick",
+										`err-t-${i}`,
+										i === 0 && "is-start",
+										i === timeTicks.length - 1 && "is-end"
+									]}
+								>
+									{label}
+								</span>
+							))
+						}
+					</div>
+				</div>
+
+				<div class="spec-plot err-spec-plot">
+					<svg class="err-svg err-spec-svg" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+						<rect class="semi-shade" x="0" y="0" width={semiX} height="120" />
+						<line class="grid-h" x1="0" y1="24" x2="1000" y2="24" />
+						<line class="grid-h" x1="0" y1="48" x2="1000" y2="48" />
+						<line class="grid-h" x1="0" y1="72" x2="1000" y2="72" />
+						<line class="grid-h" x1="0" y1="96" x2="1000" y2="96" />
+						{
+							freqMajors.slice(1, -1).map((hz) => (
+								<line class="grid-v" x1={logX(hz).toFixed(1)} y1="0" x2={logX(hz).toFixed(1)} y2="120" />
+							))
+						}
+						<line class="semi-line" x1={semiX} y1="0" x2={semiX} y2="120" />
+						<path class="spec-fill" d={specFillPath} />
+						<path class="spec-stroke" d={specLinePath} fill="none" />
+					</svg>
+
+					<span class="y-tick y-spec-0 tabular" aria-hidden="true">0 dBFS</span>
+					<span class="y-tick y-spec-2 tabular" aria-hidden="true">-40</span>
+					<span class="y-tick y-spec-4 tabular" aria-hidden="true">-80</span>
+
+					<span class="err-spec-tag tabular" aria-hidden="true">404 Hz · G#4 -48 cents</span>
+
+					<div class="time-ruler tabular" aria-hidden="true">
+						<span class="ruler-tick is-start err-f-50">50 Hz</span>
+						<span class="ruler-tick err-f-100">100</span>
+						<span class="ruler-tick err-f-200">200</span>
+						<span class="ruler-tick err-f-500">500</span>
+						<span class="ruler-tick err-f-1k">1k</span>
+						<span class="ruler-tick err-f-2k">2k</span>
+						<span class="ruler-tick err-f-5k">5k</span>
+						<span class="ruler-tick err-f-10k">10k</span>
+						<span class="ruler-tick is-end err-f-20k">20 kHz</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<script>
+		import { applyTheme, currentTheme, followSystemTheme } from "@/lib/theme.ts";
+
+		const stage = document.querySelector<HTMLElement>("[data-err-stage]");
+		const pathEl = document.querySelector("[data-err-path]");
+		const toneBtn = document.querySelector<HTMLButtonElement>("[data-tone-btn]");
+		const toneLabel = document.querySelector("[data-tone-label]");
+		const themeBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+
+		const { pathname } = window.location;
+		if (pathEl && pathname !== "/404.html" && pathname !== "/404/") {
+			pathEl.textContent = pathname;
+		}
+
+		followSystemTheme();
+		themeBtn?.addEventListener("click", () => {
+			applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
+		});
+
+		let ctx: AudioContext | null = null;
+		let osc: OscillatorNode | null = null;
+		let gain: GainNode | null = null;
+
+		const setToneUi = (active: boolean) => {
+			if (stage) stage.dataset.tone = active ? "on" : "off";
+			if (toneLabel) toneLabel.textContent = active ? "Stop 404 Hz" : "Play 404 Hz";
+		};
+
+		const stopTone = () => {
+			if (ctx && gain && osc) {
+				const audio = ctx;
+				const stopOsc = osc;
+				const stopGain = gain;
+				const now = audio.currentTime;
+				stopGain.gain.cancelScheduledValues(now);
+				stopGain.gain.setTargetAtTime(0, now, 0.025);
+				stopOsc.stop(now + 0.15);
+				stopOsc.addEventListener("ended", () => {
+					stopOsc.disconnect();
+					stopGain.disconnect();
+					// Release the audio thread while idle; play resumes it
+					if (!osc) audio.suspend().catch(() => undefined);
+				});
+			}
+			osc = null;
+			gain = null;
+			setToneUi(false);
+		};
+
+		toneBtn?.addEventListener("click", () => {
+			if (osc) {
+				stopTone();
+				return;
+			}
+			ctx ??= new AudioContext();
+			if (ctx.state === "suspended") ctx.resume().catch(() => undefined);
+			const now = ctx.currentTime;
+			gain = ctx.createGain();
+			gain.gain.setValueAtTime(0.0001, now);
+			gain.gain.exponentialRampToValueAtTime(0.22, now + 0.06);
+			osc = ctx.createOscillator();
+			osc.frequency.value = 404;
+			osc.connect(gain);
+			gain.connect(ctx.destination);
+			osc.start(now);
+			setToneUi(true);
+		});
+
+		window.addEventListener("pagehide", stopTone);
+	</script>
+</Document>
+
+<style>
+	.err-stage {
+		grid-template-rows: auto auto minmax(0, 1fr);
+	}
+
+	.err-header {
+		border-bottom: 1px solid var(--rule);
+	}
+
+	/* Swiss Split 404 Band */
+	.err-hero-grid {
+		display: grid;
+		grid-template-columns: minmax(14rem, 4fr) minmax(20rem, 8fr);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.err-num-cell {
+		display: flex;
+		align-items: flex-end;
+		padding: clamp(1.4rem, 3.2vh, 2.4rem) clamp(1rem, 2.2vw, 1.75rem);
+		border-right: 1px solid var(--rule);
+	}
+
+	.err-code {
+		font-size: clamp(4.25rem, 10vw, 7.5rem);
+		font-weight: 700;
+		letter-spacing: -0.065em;
+		line-height: 0.82;
+		color: var(--ink);
+		transition: color 0.2s ease;
+	}
+
+	.err-stage[data-tone="on"] .err-code {
+		color: var(--accent);
+	}
+
+	.err-info-cell {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		min-width: 0;
+	}
+
+	.err-copy-block {
+		padding: clamp(1.25rem, 3vh, 2.1rem) clamp(1.25rem, 2.4vw, 2rem);
+	}
+
+	.err-kicker {
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--ink-subtle);
+	}
+
+	.err-desc {
+		margin-top: 0.55rem;
+		font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		line-height: 1.35;
+		color: var(--ink-muted);
+		max-width: 38ch;
+	}
+
+	.err-path {
+		color: var(--ink);
+		font-weight: 700;
+		word-break: break-all;
+	}
+
+	.err-actions {
+		display: grid;
+		grid-template-columns: auto auto 1fr;
+		border-top: 1px solid var(--rule);
+	}
+
+	.err-home-btn,
+	.err-tone-btn {
+		min-height: 48px;
+		padding: 0 1.35rem;
+	}
+
+	.err-tone-btn {
+		border-right: 1px solid var(--rule);
+	}
+
+	.err-dot {
+		color: var(--accent);
+	}
+
+	.err-stage[data-tone="on"] .err-tone-btn {
+		background: var(--accent);
+		color: var(--accent-ink);
+	}
+
+	.err-stage[data-tone="on"] .err-dot {
+		border-radius: 0;
+		color: currentColor;
+	}
+
+	/* Unobstructed Dual-Band Plot */
+	.err-plot-band {
+		border-bottom: none;
+	}
+
+	.err-plot-frame {
+		grid-template-rows: minmax(0, 58%) minmax(0, 42%);
+	}
+
+	.err-wave-plot,
+	.err-spec-plot {
+		position: relative;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.err-svg {
+		position: absolute;
+		inset: 0 0 var(--ruler-h) 0;
+		width: 100%;
+		height: calc(100% - var(--ruler-h));
+		display: block;
+	}
+
+	.grid-h {
+		stroke: color-mix(in srgb, var(--ink) 8%, transparent);
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.grid-v {
+		stroke: color-mix(in srgb, var(--ink) 9%, transparent);
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.flatline {
+		stroke: color-mix(in srgb, var(--ink) 18%, transparent);
+		stroke-width: 1.25;
+		vector-effect: non-scaling-stroke;
+		transition: opacity 0.2s ease;
+	}
+
+	.sine-wave {
+		stroke: var(--accent);
+		stroke-width: 2;
+		vector-effect: non-scaling-stroke;
+		opacity: 0.34;
+		transition: opacity 0.24s ease;
+	}
+
+	.err-stage[data-tone="on"] .sine-wave {
+		opacity: 0.96;
+	}
+
+	.err-stage[data-tone="on"] .flatline {
+		opacity: 0.28;
+	}
+
+	@keyframes err-wave-drift {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(-247.525px);
+		}
+	}
+
+	.err-stage[data-tone="on"] .sine-shift {
+		animation: err-wave-drift 1.2s linear infinite;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.err-stage[data-tone="on"] .sine-shift {
+			animation: none;
+		}
+	}
+
+	.semi-shade {
+		fill: color-mix(in srgb, var(--ink) 4.5%, transparent);
+	}
+
+	.semi-line {
+		stroke: color-mix(in srgb, var(--ink) 38%, transparent);
+		stroke-width: 1;
+		stroke-dasharray: 3 3;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.spec-fill {
+		fill: color-mix(in srgb, var(--ink) 8%, transparent);
+		transition: fill 0.24s ease;
+	}
+
+	.spec-stroke {
+		stroke: color-mix(in srgb, var(--ink) 44%, transparent);
+		stroke-width: 1.5;
+		vector-effect: non-scaling-stroke;
+		transition: stroke 0.24s ease;
+	}
+
+	.err-stage[data-tone="on"] .spec-fill {
+		fill: color-mix(in srgb, var(--accent) 14%, transparent);
+	}
+
+	.err-stage[data-tone="on"] .spec-stroke {
+		stroke: var(--accent);
+		stroke-width: 1.8;
+	}
+
+	.err-spec-tag {
+		position: absolute;
+		top: 0;
+		right: 0;
+		z-index: 2;
+		padding: 0.35rem 0.65rem;
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		color: var(--ink-muted);
+		background: color-mix(in srgb, var(--background) 82%, transparent);
+		border-left: 1px solid var(--rule);
+		border-bottom: 1px solid var(--rule);
+		transition: color 0.2s ease;
+	}
+
+	.err-stage[data-tone="on"] .err-spec-tag {
+		color: var(--accent);
+	}
+
+	/* Exact tick positions matching the SVG viewBox coordinates */
+	.err-t-0 { --p: 0%; }
+	.err-t-1 { --p: 20%; }
+	.err-t-2 { --p: 40%; }
+	.err-t-3 { --p: 60%; }
+	.err-t-4 { --p: 80%; }
+	.err-t-5 { --p: 100%; }
+
+	.err-f-50 { --p: 0%; }
+	.err-f-100 { --p: 11.227%; }
+	.err-f-200 { --p: 22.454%; }
+	.err-f-500 { --p: 37.295%; }
+	.err-f-1k { --p: 48.522%; }
+	.err-f-2k { --p: 59.749%; }
+	.err-f-5k { --p: 74.591%; }
+	.err-f-10k { --p: 85.818%; }
+	.err-f-20k { --p: 97.045%; }
+
+	@media (max-width: 52rem) {
+		.err-stage {
+			height: 100dvh;
+			grid-template-rows: auto auto minmax(260px, 1fr);
+		}
+
+		.err-hero-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.err-num-cell {
+			border-right: none;
+			padding: 1.25rem 1rem 0.4rem;
+		}
+
+		.err-copy-block {
+			padding: 0.25rem 1rem 1.1rem;
+		}
+
+		.err-actions {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.err-home-btn,
+		.err-tone-btn {
+			min-height: 46px;
+			padding: 0 0.75rem;
+		}
+
+		.err-tone-btn {
+			border-right: none;
+		}
+
+		.err-plot-frame {
+			height: 100%;
+			grid-template-rows: minmax(0, 56%) minmax(0, 44%);
+		}
+
+		.err-f-100,
+		.err-f-2k,
+		.err-f-10k {
+			display: none;
+		}
+	}
+</style>

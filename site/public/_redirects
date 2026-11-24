@@ -1,0 +1,2 @@
+# RFC 9116: the legacy location may redirect to the canonical one.
+/security.txt   /.well-known/security.txt   301

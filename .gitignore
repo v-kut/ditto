@@ -26,9 +26,6 @@ data/index/
 *.sqlite
 *.db
 
-# Course assignment PDF (local Canvas export, not redistributed)
-Final Project.pdf
-
 # Site / Bun / Astro / Wrangler
 node_modules/
 site/node_modules/

@@ -1,0 +1,40 @@
+/* Swiss paper, matte charcoal, and architectural cobalt palette. */
+
+:root {
+	color-scheme: light;
+
+	--font-sans:
+		"Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", -apple-system,
+		BlinkMacSystemFont, system-ui, sans-serif;
+
+	/* Light paper */
+	--foreground: #121212;
+	--background: #fffafa;
+	--accent: #2a35ff;
+	--accent-ink: #fffafa;
+
+	--ink: var(--foreground);
+	--ink-muted: color-mix(in srgb, var(--foreground) 72%, transparent);
+	--ink-subtle: color-mix(in srgb, var(--foreground) 62%, transparent);
+	--rule: color-mix(in srgb, var(--foreground) 16%, transparent);
+	--rule-strong: color-mix(in srgb, var(--foreground) 34%, transparent);
+	--surface: color-mix(in srgb, var(--foreground) 3.5%, transparent);
+	--surface-hover: color-mix(in srgb, var(--foreground) 7%, transparent);
+
+	/* Subtle paper grain (alpha-only speckle) */
+	--grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.24 0 0 0 -0.07'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+
+	--max-width: 78rem;
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+
+	--foreground: #fffafa;
+	--background: #222222;
+	--accent: #7d88ff;
+	--accent-ink: #121212;
+
+	--grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.95 0 0 0 -0.29'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+}

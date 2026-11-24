@@ -1,0 +1,79 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true,
+		"defaultBranch": "main"
+	},
+	"files": {
+		"includes": ["**", "!public", "!env.d.ts"],
+		"ignoreUnknown": true
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab",
+		"lineEnding": "lf",
+		"lineWidth": 100
+	},
+	"linter": {
+		"enabled": true,
+		"domains": {
+			"project": "all"
+		},
+		"rules": {
+			"a11y": "on",
+			"complexity": "on",
+			"performance": "on",
+			"security": {
+				"preset": "recommended",
+				"noBlankTarget": "on",
+				"noDangerouslySetInnerHtml": "on",
+				"noDangerouslySetInnerHtmlWithChildren": "on",
+				"noGlobalEval": "on"
+			},
+			"style": {
+				"noDescendingSpecificity": "off"
+			},
+			"suspicious": "on"
+		}
+	},
+	"html": {
+		"experimentalFullSupportEnabled": true,
+		"formatter": {
+			"indentScriptAndStyle": true
+		}
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double",
+			"trailingCommas": "none",
+			"semicolons": "always",
+			"arrowParentheses": "always"
+		}
+	},
+	"overrides": [
+		{
+			// Frontmatter imports and variables used only by the template look unused to Biome.
+			"includes": ["**/*.astro"],
+			"linter": {
+				"rules": {
+					"correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" }
+				}
+			}
+		},
+		{
+			// describe() blocks are naturally long.
+			"includes": ["**/*.test.ts"],
+			"linter": { "rules": { "complexity": { "noExcessiveLinesPerFunction": "off" } } }
+		}
+	],
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	}
+}

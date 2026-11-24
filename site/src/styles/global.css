@@ -1,0 +1,6 @@
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "uplot/dist/uPlot.min.css";
+@import "./reset.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./app.css";

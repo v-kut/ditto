@@ -1,0 +1,5 @@
+Contact: mailto:hi@vkut.me
+Expires: 2027-11-04T00:00:00.000Z
+Encryption: https://vkut.me/pgp-key.txt
+Preferred-Languages: en
+Canonical: https://ditto.vkut.me/.well-known/security.txt

@@ -1,0 +1,78 @@
+# One rule per path: Cloudflare keeps only the last.
+# HSTS comes from the vkut.me zone.
+# microphone=(self) is enabled for the live browser audio fingerprinting demo.
+/*
+    Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
+    Cross-Origin-Embedder-Policy: credentialless
+    Cross-Origin-Opener-Policy: same-origin
+    Cross-Origin-Resource-Policy: same-origin
+    Permissions-Policy: accelerometer=(), ambient-light-sensor=(), autoplay=(), bluetooth=(), browsing-topics=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), microphone=(self), midi=(), payment=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()
+    Referrer-Policy: same-origin
+    X-Content-Type-Options: nosniff
+    X-Frame-Options: DENY
+    X-Permitted-Cross-Domain-Policies: none
+
+/
+    Cache-Control: public, max-age=180
+    Content-Type: text/html; charset=utf-8
+    Speculation-Rules: "/speculation-rules.json"
+
+/*/
+    Cache-Control: public, max-age=180
+    Content-Type: text/html; charset=utf-8
+    Speculation-Rules: "/speculation-rules.json"
+
+/speculation-rules.json
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=3600
+    Content-Type: application/speculationrules+json
+
+/_astro/*
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=31556952, immutable
+
+/theme.js
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=3600
+
+/data/*
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=3600
+
+# Embeddable by other sites.
+/favicon.svg
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=604800
+    Content-Type: image/svg+xml; charset=utf-8
+    ! Cross-Origin-Resource-Policy
+    Cross-Origin-Resource-Policy: cross-origin
+
+/favicon.ico
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=604800
+    ! Cross-Origin-Resource-Policy
+    Cross-Origin-Resource-Policy: cross-origin
+
+/apple-touch-icon.png
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=604800
+    ! Cross-Origin-Resource-Policy
+    Cross-Origin-Resource-Policy: cross-origin
+
+/og/*
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=604800
+    ! Cross-Origin-Resource-Policy
+    Cross-Origin-Resource-Policy: cross-origin
+
+/robots.txt
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=3600
+
+/sitemap-*.xml
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=3600
+
+/.well-known/security.txt
+    ! Content-Security-Policy
+    Cache-Control: public, max-age=3600

@@ -1,0 +1,18 @@
+---
+import logoDark from "@/assets/logo-dark.svg";
+import logoLight from "@/assets/logo-light.svg";
+import { App } from "@/components/App.tsx";
+import Document from "@/layouts/document.astro";
+import { SITE } from "@/lib/site.ts";
+---
+
+<Document title={SITE.title} description={SITE.description}>
+	<div id="ditto-root" data-logo-light={logoLight.src} data-logo-dark={logoDark.src}>
+		<App logoLightSrc={logoLight.src} logoDarkSrc={logoDark.src} />
+	</div>
+	<script>
+		import { mountApp } from "@/components/App.tsx";
+
+		mountApp();
+	</script>
+</Document>

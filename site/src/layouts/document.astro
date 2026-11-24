@@ -1,0 +1,85 @@
+---
+import { Schema } from "astro-seo-schema";
+import { SITE } from "@/lib/site.ts";
+import "@/styles/global.css";
+
+interface Props {
+	title: string;
+	description: string;
+	noindex?: boolean;
+}
+
+const { title, description, noindex = false } = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogUrl = new URL("/og/index.png", Astro.site).href;
+const isHome = Astro.url.pathname === "/";
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+		<meta name="author" content="Vsevolod Kutsyn, Eric Liu" />
+		<meta name="theme-color" content="#fffafa" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#222222" media="(prefers-color-scheme: dark)" />
+		<meta name="color-scheme" content="light dark" />
+
+		<link rel="sitemap" href="/sitemap-index.xml" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		{!noindex && <meta property="og:url" content={canonical} />}
+		<meta property="og:site_name" content={SITE.name} />
+		<meta property="og:type" content="website" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:image" content={ogUrl} />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={title} />
+		<meta name="twitter:card" content="summary_large_image" />
+
+		{/* biome-ignore lint/performance/noSyncScripts: pre-paint theme init prevents dark-mode flash */}
+		<script is:inline src="/theme.js"></script>
+
+		{
+			isHome && (
+				<Schema
+					item={{
+						"@context": "https://schema.org",
+						"@type": "WebSite",
+						name: SITE.name,
+						url: `${SITE.url}/`,
+						description: SITE.description,
+						inLanguage: "en-US",
+						license: "https://opensource.org/license/mit",
+						author: [
+							{
+								"@type": "Person",
+								name: "Vsevolod Kutsyn",
+								alternateName: "Sam Kutsyn"
+							},
+							{
+								"@type": "Person",
+								name: "Eric Liu"
+							}
+						]
+					}}
+				/>
+			)
+		}
+	</head>
+	<body>
+		<main>
+			<slot />
+		</main>
+	</body>
+</html>
