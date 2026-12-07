@@ -639,6 +639,11 @@
 .track-match {
 	grid-column: 10 / 13;
 }
+.track-match .cell-label {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
 .cell-value,
 .score-value,
 .match-value {

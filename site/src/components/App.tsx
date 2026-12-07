@@ -1,5 +1,6 @@
 import { hydrate } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { initEngines } from "@/lib/engines.ts";
 import {
 	BLACKMAN_ENBW_BINS,
 	FFT_SIZE,
@@ -410,7 +411,11 @@ export function App({ logoLightSrc, logoDarkSrc }: { logoLightSrc: string; logoD
 		} catch {
 			// storage unavailable
 		}
-		return unfollowTheme;
+		const stopEngines = initEngines();
+		return () => {
+			unfollowTheme();
+			stopEngines();
+		};
 	}, []);
 
 	const toggleTheme = () => {

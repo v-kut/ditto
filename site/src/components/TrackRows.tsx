@@ -42,7 +42,8 @@ interface TrackRowProps {
 
 function TrackRow({ tech, raw, isWinner, maxMs, stale }: TrackRowProps) {
 	const res = isResult(raw) ? raw : null;
-	const matchText = res?.match ? `${res.match.title} - ${res.match.artist}` : "-";
+	const matchLabel = res?.match ? res.match.artist : "Match";
+	const matchTitle = res?.match ? res.match.title : "-";
 	const scoreFrac = res ? Math.max(0, Math.min(1, res.score / 100)) : 0;
 	const timeFrac = res && maxMs > 0 ? Math.min(1, res.ms / maxMs) : 0;
 
@@ -90,8 +91,12 @@ function TrackRow({ tech, raw, isWinner, maxMs, stale }: TrackRowProps) {
 				</span>
 			</div>
 			<div class="track-cell track-match">
-				<span class="cell-label">Match</span>
-				<span class="match-value">{matchText}</span>
+				<span class="cell-label" title={res?.match ? res.match.artist : undefined}>
+					{matchLabel}
+				</span>
+				<span class="match-value" title={res?.match ? res.match.title : undefined}>
+					{matchTitle}
+				</span>
 			</div>
 		</article>
 	);

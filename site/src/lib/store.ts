@@ -70,7 +70,7 @@ export const resultsStale = signal(false);
 
 export function setEngineResult(id: FrontendId, value: TrackState): void {
 	resultsStale.value = false;
-	results.value = { ...results.value, [id]: value };
+	results.value = { ...results.peek(), [id]: value };
 }
 
 export function markResultsStale(): void {

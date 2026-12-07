@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "frontend": "cqt",
+  "bin": "cqt.bin",
+  "count": 522220,
+  "params": {
+    "sr": 11025,
+    "n_fft": 2048,
+    "hop": 256,
+    "fmin": 32.7,
+    "bins_per_octave": 12,
+    "n_bins": 84,
+    "peak_size": [
+      5,
+      21
+    ],
+    "peak_min_db": -50,
+    "fan_out": 5
+  },
+  "encoding": {
+    "dtype": "uint32-le",
+    "hash_bits": {
+      "f1": 11,
+      "f2": 11,
+      "dt": 10
+    },
+    "posting_bits": {
+      "song_id": 12,
+      "t": 20
+    }
+  },
+  "tracks": [
+    {
+      "id": 0,
+      "title": "Stargazing",
+      "artist": "The Neighbourhood",
+      "album": "Chip Chrome & The Mono-Tones"
+    },
+    {
+      "id": 1,
+      "title": "Pretty Boy",
+      "artist": "The Neighbourhood",
+      "album": "Chip Chrome & The Mono-Tones"
+    },
+    {
+      "id": 2,
+      "title": "Fallen Star",
+      "artist": "The Neighbourhood",
+      "album": "Fallen Star"
+    },
+    {
+      "id": 3,
+      "title": "Afraid",
+      "artist": "The Neighbourhood",
+      "album": "I Love You\u2024"
+    },
+    {
+      "id": 4,
+      "title": "Sweater Weather",
+      "artist": "The Neighbourhood",
+      "album": "I Love You\u2024"
+    },
+    {
+      "id": 5,
+      "title": "Flawless",
+      "artist": "The Neighbourhood",
+      "album": "I Love You\u2024"
+    },
+    {
+      "id": 6,
+      "title": "A Little Death",
+      "artist": "The Neighbourhood",
+      "album": "I Love You\u2024"
+    },
+    {
+      "id": 7,
+      "title": "Wires",
+      "artist": "The Neighbourhood",
+      "album": "I Love You\u2024"
+    },
+    {
+      "id": 8,
+      "title": "Scary Love",
+      "artist": "The Neighbourhood",
+      "album": "The Neighbourhood"
+    },
+    {
+      "id": 9,
+      "title": "Nervous",
+      "artist": "The Neighbourhood",
+      "album": "The Neighbourhood"
+    },
+    {
+      "id": 10,
+      "title": "Void",
+      "artist": "The Neighbourhood",
+      "album": "The Neighbourhood"
+    },
+    {
+      "id": 11,
+      "title": "Softcore",
+      "artist": "The Neighbourhood",
+      "album": "The Neighbourhood"
+    },
+    {
+      "id": 12,
+      "title": "You Get Me So High",
+      "artist": "The Neighbourhood",
+      "album": "The Neighbourhood"
+    },
+    {
+      "id": 13,
+      "title": "Reflections",
+      "artist": "The Neighbourhood",
+      "album": "The Neighbourhood"
+    },
+    {
+      "id": 14,
+      "title": "Compass",
+      "artist": "The Neighbourhood",
+      "album": "The Neighbourhood"
+    },
+    {
+      "id": 15,
+      "title": "Cry Baby",
+      "artist": "The Neighbourhood",
+      "album": "Wiped Out!"
+    },
+    {
+      "id": 16,
+      "title": "The Beach",
+      "artist": "The Neighbourhood",
+      "album": "Wiped Out!"
+    },
+    {
+      "id": 17,
+      "title": "Baby Came Home 2 _ Valentines",
+      "artist": "The Neighbourhood",
+      "album": "Wiped Out!"
+    },
+    {
+      "id": 18,
+      "title": "Daddy Issues",
+      "artist": "The Neighbourhood",
+      "album": "Wiped Out!"
+    },
+    {
+      "id": 19,
+      "title": "R.I.P. 2 My Youth",
+      "artist": "The Neighbourhood",
+      "album": "Wiped Out!"
+    }
+  ]
+}
