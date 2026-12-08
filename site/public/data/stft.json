@@ -15,7 +15,8 @@
       21
     ],
     "peak_min_db": -50,
-    "fan_out": 5
+    "fan_out": 5,
+    "threshold": 5.5
   },
   "encoding": {
     "dtype": "uint32-le",
@@ -52,31 +53,31 @@
       "id": 3,
       "title": "Afraid",
       "artist": "The Neighbourhood",
-      "album": "I Love You\u2024"
+      "album": "I Love You․"
     },
     {
       "id": 4,
       "title": "Sweater Weather",
       "artist": "The Neighbourhood",
-      "album": "I Love You\u2024"
+      "album": "I Love You․"
     },
     {
       "id": 5,
       "title": "Flawless",
       "artist": "The Neighbourhood",
-      "album": "I Love You\u2024"
+      "album": "I Love You․"
     },
     {
       "id": 6,
       "title": "A Little Death",
       "artist": "The Neighbourhood",
-      "album": "I Love You\u2024"
+      "album": "I Love You․"
     },
     {
       "id": 7,
       "title": "Wires",
       "artist": "The Neighbourhood",
-      "album": "I Love You\u2024"
+      "album": "I Love You․"
     },
     {
       "id": 8,

@@ -26,6 +26,7 @@ export interface ShazamManifest {
 		peak_size: [number, number];
 		peak_min_db: number;
 		fan_out: number;
+		threshold?: number;
 	};
 	tracks: TrackEntry[];
 }
@@ -53,8 +54,7 @@ interface CqtKernel {
 	rows: SparseRow[];
 }
 
-const MIN_MATCH_VOTES = 10;
-const MIN_MATCH_RATIO = 1.5;
+const DEFAULT_MATCH_THRESHOLD = 1.5;
 const SCORE_SCALE_VOTES = 35;
 const OFFSET_STRIDE = 0x200000;
 const OFFSET_BIAS = 0x100000;
@@ -353,24 +353,34 @@ function accumulateVotes(
 	return votes;
 }
 
-function topTwoVotes(votes: Map<number, number>): {
-	bestKey: number;
+function scoreVotes(votes: Map<number, number>): {
+	bestSongId: number;
 	bestVotes: number;
-	secondVotes: number;
+	ratio: number;
 } {
+	if (votes.size === 0) return { bestSongId: -1, bestVotes: 0, ratio: 0 };
+
+	// Merge +/-1-frame neighbours, matching match_with_confidence in notebooks/ditto.ipynb.
+	const merged = new Map<number, number>();
 	let bestKey = -1;
 	let bestVotes = 0;
-	let secondVotes = 0;
 	for (const [key, count] of votes) {
-		if (count > bestVotes) {
-			secondVotes = bestVotes;
-			bestVotes = count;
+		const v = count + (votes.get(key - 1) ?? 0) + (votes.get(key + 1) ?? 0);
+		merged.set(key, v);
+		if (v > bestVotes) {
+			bestVotes = v;
 			bestKey = key;
-		} else if (count > secondVotes) {
-			secondVotes = count;
 		}
 	}
-	return { bestKey, bestVotes, secondVotes };
+
+	const bestSongId = Math.floor(bestKey / OFFSET_STRIDE);
+	let runnerUp = 0;
+	for (const [key, v] of merged) {
+		if (Math.floor(key / OFFSET_STRIDE) !== bestSongId && v > runnerUp) {
+			runnerUp = v;
+		}
+	}
+	return { bestSongId, bestVotes, ratio: bestVotes / (runnerUp + 1) };
 }
 
 /** Fingerprint a mono clip at `db.manifest.params.sr` and match against a packed STFT or CQT DB. */
@@ -379,16 +389,13 @@ export function matchShazam(mono: Float32Array, db: ShazamDb): EngineResult {
 	const { frontend, params } = db.manifest;
 	const grid = frontend === "cqt" ? cqtDb(mono, params) : stftDb(mono, params.n_fft, params.hop);
 	const peaks = extractPeaks(grid, params.peak_size, params.peak_min_db);
-	const { bestKey, bestVotes, secondVotes } = topTwoVotes(
-		accumulateVotes(peaks, params.fan_out, db)
-	);
+	const { bestSongId, bestVotes, ratio } = scoreVotes(accumulateVotes(peaks, params.fan_out, db));
 
-	const matched =
-		bestKey >= 0 && bestVotes >= MIN_MATCH_VOTES && bestVotes >= secondVotes * MIN_MATCH_RATIO;
+	const threshold = params.threshold ?? DEFAULT_MATCH_THRESHOLD;
+	const matched = bestSongId >= 0 && ratio >= threshold;
 	let match: EngineMatch | null = null;
 	if (matched) {
-		const songId = Math.floor(bestKey / OFFSET_STRIDE);
-		const track = db.manifest.tracks[songId];
+		const track = db.manifest.tracks[bestSongId];
 		if (track) match = { title: track.title, artist: track.artist };
 	}
 	const score = matched
