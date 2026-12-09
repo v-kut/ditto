@@ -3,13 +3,13 @@ name = "ditto"
 version = "0.1.0"
 description = "EE 342 audio fingerprinting experiments and submission notebook"
 readme = "README.md"
+requires-python = ">=3.13"
 license = "MIT"
 license-files = ["LICENSES/MIT.txt"]
 authors = [
   { name = "Vsevolod Kutsyn", email = "vkutsyn@uw.edu" },
   { name = "Eric Liu" },
 ]
-requires-python = ">=3.15"
 dependencies = [
   "ipykernel",
   "jupyterlab",

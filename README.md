@@ -24,15 +24,14 @@ pip install -r requirements.txt
 
 ## Structure
 
-| Path           | What's there                                                 |
-| :------------- | :----------------------------------------------------------- |
-| `experiments/` | Python prototypes for testing STFT, CQT, and NN approaches   |
-| `notebooks/`   | JupyterHub submission ([ditto.ipynb](notebooks/ditto.ipynb)) |
-| `data/`        | Dataset provenance & manifests (audio binaries gitignored)   |
-| `figures/`     | Talk & web figures exported from the notebook                |
-| `slides/`      | Talk slides source and PDF deliverable                       |
-| `docs/`        | Project notes and [AI audit log](docs/ai-audit-log.md)       |
-| `site/`        | [ditto.vkut.me](https://ditto.vkut.me/) (Astro on Workers)   |
+| Path         | What's there                                                 |
+| :----------- | :----------------------------------------------------------- |
+| `notebooks/` | JupyterHub submission ([ditto.ipynb](notebooks/ditto.ipynb)) |
+| `data/`      | Dataset provenance (audio binaries gitignored)               |
+| `figures/`   | Talk & web figures exported from the notebook                |
+| `slides/`    | Talk slides source and PDF deliverable                       |
+| `docs/`      | Project notes and [AI audit log](docs/ai-audit-log.md)       |
+| `site/`      | [ditto.vkut.me](https://ditto.vkut.me/) (Astro on Workers)   |
 
 ## License
 
