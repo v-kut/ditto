@@ -1,6 +1,6 @@
 // Client-side STFT & CQT Shazam-style fingerprinter matching notebooks/ditto.ipynb.
 
-import type { EngineMatch, EngineResult } from "./store.ts";
+import type { EngineMatch, EngineResult, SpectrogramViz } from "./store.ts";
 
 export type ShazamFrontend = "stft" | "cqt";
 
@@ -383,8 +383,11 @@ function scoreVotes(votes: Map<number, number>): {
 	return { bestSongId, bestVotes, ratio: bestVotes / (runnerUp + 1) };
 }
 
-/** Fingerprint a mono clip at `db.manifest.params.sr` and match against a packed STFT or CQT DB. */
-export function matchShazam(mono: Float32Array, db: ShazamDb): EngineResult {
+/** Fingerprint a mono clip and return both the match result and visualization payload. */
+export function matchShazamWithViz(
+	mono: Float32Array,
+	db: ShazamDb
+): { res: EngineResult; viz: SpectrogramViz } {
 	const t0 = performance.now();
 	const { frontend, params } = db.manifest;
 	const grid = frontend === "cqt" ? cqtDb(mono, params) : stftDb(mono, params.n_fft, params.hop);
@@ -402,10 +405,37 @@ export function matchShazam(mono: Float32Array, db: ShazamDb): EngineResult {
 		? Math.min(100, Math.round(100 * (1 - Math.exp(-bestVotes / SCORE_SCALE_VOTES))))
 		: 0;
 
+	const flatPeaks = new Uint16Array(peaks.length * 2);
+	for (let i = 0; i < peaks.length; i++) {
+		const p = peaks[i];
+		if (p) {
+			flatPeaks[i * 2] = p[0];
+			flatPeaks[i * 2 + 1] = p[1];
+		}
+	}
+
 	return {
-		features: peaks.length,
-		ms: performance.now() - t0,
-		score,
-		match
+		res: {
+			features: peaks.length,
+			ms: performance.now() - t0,
+			score,
+			votes: bestVotes,
+			ratio,
+			threshold,
+			match
+		},
+		viz: {
+			spec: grid.spec,
+			nBins: grid.nBins,
+			nFrames: grid.nFrames,
+			peaks: flatPeaks,
+			fanOut: params.fan_out,
+			durationSec: mono.length / params.sr
+		}
 	};
+}
+
+/** Fingerprint a mono clip at `db.manifest.params.sr` and match against a packed STFT or CQT DB. */
+export function matchShazam(mono: Float32Array, db: ShazamDb): EngineResult {
+	return matchShazamWithViz(mono, db).res;
 }

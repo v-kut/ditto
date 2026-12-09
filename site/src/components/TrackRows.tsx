@@ -20,11 +20,37 @@ function collectPopulated(data: ResultsMap): Array<{ id: FrontendId; res: Engine
 	);
 }
 
+/**
+ * Each front end has its own calibrated threshold (STFT ~5.5x, CQT ~1.6x), so raw ratios are not
+ * comparable across engines. Rank by how far each ratio clears its own threshold instead.
+ */
+function margin(res: EngineResult): number {
+	return res.ratio / Math.max(1e-6, res.threshold);
+}
+
+function formatMargin(m: number): string {
+	return `${m >= 10 ? m.toFixed(0) : m.toFixed(1)}x thr`;
+}
+
 function formatRanking(data: ResultsMap): string {
 	return collectPopulated(data)
-		.sort((a, b) => b.res.score - a.res.score)
-		.map((s) => `${s.id.toUpperCase()} ${Math.round(s.res.score)}%`)
+		.sort((a, b) => margin(b.res) - margin(a.res))
+		.map((s) => `${s.id.toUpperCase()} ${formatMargin(margin(s.res))}`)
 		.join(", ");
+}
+
+/** Map log confidence ratio into [0, 1] so `threshold` sits at 0.35 on the bar. */
+function ratioBarFrac(ratio: number, threshold: number): number {
+	const r = Math.max(0.1, ratio);
+	const t = Math.max(0.2, threshold);
+	const logR = Math.log10(r);
+	const logMin = -1; // 0.1x
+	const logThr = Math.log10(t);
+	if (logR <= logThr) {
+		return Math.max(0, 0.35 * ((logR - logMin) / Math.max(0.05, logThr - logMin)));
+	}
+	const logMax = logThr + 1.5; // ~31x above threshold fills bar
+	return Math.min(1, 0.35 + 0.65 * ((logR - logThr) / (logMax - logThr)));
 }
 
 function featureDisplay(raw: TrackState): string {
@@ -42,9 +68,13 @@ interface TrackRowProps {
 
 function TrackRow({ tech, raw, isWinner, maxMs, stale }: TrackRowProps) {
 	const res = isResult(raw) ? raw : null;
-	const matchLabel = res?.match ? res.match.artist : "Match";
-	const matchTitle = res?.match ? res.match.title : "-";
-	const scoreFrac = res ? Math.max(0, Math.min(1, res.score / 100)) : 0;
+	const matchLabel = res?.match ? res.match.artist : res ? "Rejected" : "Match";
+	const matchTitle = res?.match
+		? res.match.title
+		: res
+			? `< ${res.threshold.toFixed(2)}x threshold`
+			: "-";
+	const scoreFrac = res ? ratioBarFrac(res.ratio, res.threshold) : 0;
 	const timeFrac = res && maxMs > 0 ? Math.min(1, res.ms / maxMs) : 0;
 
 	return (
@@ -71,23 +101,34 @@ function TrackRow({ tech, raw, isWinner, maxMs, stale }: TrackRowProps) {
 				</span>
 			</div>
 			<div class="track-cell track-score tabular">
-				<span class="cell-label">Score</span>
-				<span class="score-value">
+				<span class="cell-label">{res ? `Confidence · ${res.votes} votes` : "Confidence"}</span>
+				<span
+					class="score-value"
+					title={
+						res
+							? `ratio ${res.ratio.toFixed(2)}x vs threshold ${res.threshold.toFixed(2)}x (${formatMargin(margin(res))})`
+							: ""
+					}
+				>
 					{res ? (
 						<>
-							<span class="score-num">{Math.round(res.score)}</span>
-							<sup class="score-unit">%</sup>
+							<span class="score-num">
+								{res.ratio >= 10 ? res.ratio.toFixed(1) : res.ratio.toFixed(2)}
+							</span>
+							<sup class="score-unit">x</sup>
+							<span class="score-margin">{formatMargin(margin(res))}</span>
 						</>
 					) : (
 						"-"
 					)}
-					{isWinner && <span class="sr-only"> (highest score)</span>}
+					{isWinner && <span class="sr-only"> (clearest match above threshold)</span>}
 				</span>
 				<span class="comp-track" aria-hidden="true">
 					<span
 						class="comp-fill is-score"
 						ref={(el) => el?.style.setProperty("--bar", String(scoreFrac))}
 					/>
+					{res && <span class="comp-threshold" />}
 				</span>
 			</div>
 			<div class="track-cell track-match">
@@ -108,9 +149,11 @@ export function TrackRows() {
 	const [announcement, setAnnouncement] = useState("");
 
 	const populated = collectPopulated(data);
-	const topScore = populated.reduce((best, cur) => Math.max(cur.res.score, best), -1);
+	const matchedPop = populated.filter((s) => s.res.match !== null);
 	const topId =
-		populated.length > 1 ? (populated.find((s) => s.res.score === topScore)?.id ?? null) : null;
+		matchedPop.length > 0
+			? matchedPop.reduce((best, cur) => (margin(cur.res) > margin(best.res) ? cur : best)).id
+			: null;
 	const maxMs = populated.reduce((m, cur) => Math.max(m, cur.res.ms), 0);
 
 	useEffect(() => {

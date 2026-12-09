@@ -1,13 +1,13 @@
 export const SITE = {
 	name: "ditto",
 	title: "ditto",
-	description: "Audio fingerprinting demo comparing STFT, CQT, and neural-network front ends.",
+	description: "Audio fingerprinting demo comparing STFT and CQT front ends.",
 	url: "https://ditto.vkut.me",
 	repo: "https://github.com/v-kut/ditto",
 	course: "EE 342"
 } as const;
 
-export type FrontendId = "stft" | "cqt" | "nn";
+export type FrontendId = "stft" | "cqt";
 
 export const TECHNIQUES: ReadonlyArray<{
 	id: FrontendId;
@@ -26,11 +26,5 @@ export const TECHNIQUES: ReadonlyArray<{
 		label: "CQT",
 		basis: "Log-frequency Constant-Q",
 		featureLabel: "Peaks"
-	},
-	{
-		id: "nn",
-		label: "NN",
-		basis: "Neural spectral embedding",
-		featureLabel: "Frames"
 	}
 ];

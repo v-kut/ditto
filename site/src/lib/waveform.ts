@@ -8,6 +8,7 @@ import {
 	copyMonoSlice,
 	ensureAudio,
 	readCalibratedDb,
+	setPlaybackNoise,
 	tapMediaElement
 } from "./audio.ts";
 import { formatDbfs, formatElapsed, LIVE_WINDOW_SEC, rmsDbfs } from "./format.ts";
@@ -20,7 +21,10 @@ import {
 	elapsedText,
 	fileName,
 	liveSpectrum,
+	liveWindowSec,
 	markResultsStale,
+	nextSelectionGen,
+	noiseSnrDb,
 	phase,
 	playing,
 	resetClip,
@@ -64,6 +68,7 @@ export class WaveformController implements WaveformHandle {
 	private engineTimer = 0;
 	private windowGen = 0;
 	private targetSpan = DEFAULT_SPAN_SEC;
+	private windowRms = 0;
 	private isFileLoad = false;
 
 	constructor(
@@ -179,6 +184,7 @@ export class WaveformController implements WaveformHandle {
 	}
 
 	private stopPlayLoop(): void {
+		setPlaybackNoise(0, null);
 		if (this.rafId) {
 			cancelAnimationFrame(this.rafId);
 			this.rafId = 0;
@@ -195,6 +201,7 @@ export class WaveformController implements WaveformHandle {
 		const db = new Float32Array(analyser.frequencyBinCount);
 		const tick = () => {
 			if (!this.ws.isPlaying()) return;
+			setPlaybackNoise(this.windowRms, noiseSnrDb.peek());
 			readCalibratedDb(analyser, raw, db);
 			liveSpectrum.value = { db: db.slice(), sampleRate: ctx.sampleRate };
 			this.rafId = requestAnimationFrame(tick);
@@ -236,6 +243,12 @@ export class WaveformController implements WaveformHandle {
 		if (!buf) return;
 		const sr = buf.sampleRate;
 		const mono = copyMonoSlice(buf, s, e);
+		let sumSq = 0;
+		for (let i = 0; i < mono.length; i++) {
+			const v = mono[i] ?? 0;
+			sumSq += v * v;
+		}
+		this.windowRms = mono.length > 0 ? Math.sqrt(sumSq / mono.length) : 0;
 		rmsText.value = formatDbfs(rmsDbfs(mono));
 		analysisRate.value = sr;
 
@@ -256,7 +269,7 @@ export class WaveformController implements WaveformHandle {
 		// Debounce downstream engine runs (250 ms) with copied mono PCM safe for Worker transfer
 		this.engineTimer = window.setTimeout(() => {
 			if (gen !== this.windowGen || phase.value !== "clip") return;
-			selection.value = { gen, sampleRate: sr, mono, startSec: s, endSec: e };
+			selection.value = { gen: nextSelectionGen(), sampleRate: sr, mono, startSec: s, endSec: e };
 		}, 250);
 	}
 
@@ -328,8 +341,14 @@ export class WaveformController implements WaveformHandle {
 	}
 
 	applyPreset(sec: number): void {
-		if (phase.value !== "clip" || durationSec.value <= 0) return;
-		this.applyZoomWindow(sec);
+		if (phase.value === "clip" && durationSec.value > 0) {
+			this.applyZoomWindow(sec);
+			return;
+		}
+		liveWindowSec.value = sec;
+		if (phase.value === "listening") {
+			this.mic.triggerMatchNow();
+		}
 	}
 
 	clear(): void {

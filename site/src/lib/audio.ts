@@ -5,7 +5,49 @@ import { BLACKMAN_DB_OFFSET, FFT_SIZE, SMOOTHING, SPEC_MAX_DB, SPEC_MIN_DB } fro
 
 let sharedCtx: AudioContext | null = null;
 let sharedAnalyser: AnalyserNode | null = null;
+let noiseSource: AudioBufferSourceNode | null = null;
+let noiseGain: GainNode | null = null;
 const attachedMedia = new WeakSet<HTMLMediaElement>();
+
+/** Mix calibrated white Gaussian noise into live clip playback (gain = signalRms / 10^(snr/20)). */
+export function setPlaybackNoise(signalRms: number, snrDb: number | null): void {
+	if (snrDb === null || signalRms <= 0) {
+		if (noiseGain) noiseGain.gain.value = 0;
+		return;
+	}
+	const { ctx, analyser } = ensureAudio();
+	if (!noiseSource || !noiseGain) {
+		const len = Math.floor(ctx.sampleRate * 4);
+		const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+		const data = buf.getChannelData(0);
+		let sumSq = 0;
+		for (let i = 0; i < len; i += 2) {
+			const u1 = Math.max(1e-12, Math.random());
+			const u2 = Math.random();
+			const r = Math.sqrt(-2 * Math.log(u1));
+			const g0 = r * Math.cos(2 * Math.PI * u2);
+			data[i] = g0;
+			sumSq += g0 * g0;
+			if (i + 1 < len) {
+				const g1 = r * Math.sin(2 * Math.PI * u2);
+				data[i + 1] = g1;
+				sumSq += g1 * g1;
+			}
+		}
+		const invRms = 1 / Math.sqrt(sumSq / len);
+		for (let i = 0; i < len; i++) data[i] = (data[i] ?? 0) * invRms;
+
+		noiseSource = ctx.createBufferSource();
+		noiseSource.buffer = buf;
+		noiseSource.loop = true;
+		noiseGain = ctx.createGain();
+		noiseGain.gain.value = 0;
+		noiseSource.connect(noiseGain);
+		noiseGain.connect(analyser);
+		noiseSource.start();
+	}
+	noiseGain.gain.value = Math.min(1.5, signalRms / 10 ** (snrDb / 20));
+}
 
 export function ensureAudio(): { ctx: AudioContext; analyser: AnalyserNode } {
 	if (!(sharedCtx && sharedAnalyser) || sharedCtx.state === "closed") {
@@ -36,8 +78,11 @@ export function tapMediaElement(el: HTMLMediaElement | null): {
 	return { ctx, analyser };
 }
 
-/** Connect a live MediaStream (microphone) into a dedicated AnalyserNode (not routed to speakers). */
-export function tapMicStream(stream: MediaStream): {
+/** Connect a live MediaStream (microphone) into a dedicated AnalyserNode and optional mono PCM tap. */
+export function tapMicStream(
+	stream: MediaStream,
+	onPcm?: (chunk: Float32Array) => void
+): {
 	ctx: AudioContext;
 	analyser: AnalyserNode;
 	disconnect: () => void;
@@ -48,10 +93,30 @@ export function tapMicStream(stream: MediaStream): {
 	analyser.fftSize = FFT_SIZE;
 	analyser.smoothingTimeConstant = SMOOTHING;
 	src.connect(analyser);
+
+	let proc: ScriptProcessorNode | null = null;
+	let mute: GainNode | null = null;
+	if (onPcm && typeof ctx.createScriptProcessor === "function") {
+		proc = ctx.createScriptProcessor(4096, 1, 1);
+		mute = ctx.createGain();
+		mute.gain.value = 0;
+		proc.onaudioprocess = (ev) => {
+			onPcm(ev.inputBuffer.getChannelData(0));
+		};
+		src.connect(proc);
+		proc.connect(mute);
+		mute.connect(ctx.destination);
+	}
+
 	return {
 		ctx,
 		analyser,
 		disconnect() {
+			if (proc) {
+				proc.onaudioprocess = null;
+				proc.disconnect();
+			}
+			mute?.disconnect();
 			src.disconnect();
 			analyser.disconnect();
 		}

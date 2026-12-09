@@ -19,18 +19,22 @@ import {
 	elapsedText,
 	fileName,
 	liveSpectrum,
+	liveWindowSec,
 	logScale,
+	noiseSnrDb,
 	phase,
 	playing,
 	rmsText,
 	theme
 } from "@/lib/store.ts";
 import { applyTheme, currentTheme, followSystemTheme } from "@/lib/theme.ts";
+import { SpectrogramBand } from "./SpectrogramBand.tsx";
 import { Spectrum } from "./Spectrum.tsx";
 import { TrackRows } from "./TrackRows.tsx";
 import { Waveform, type WaveformHandle } from "./Waveform.tsx";
 
 const PRESETS = [1, 3, 5, 10] as const;
+const NOISE_PRESETS: ReadonlyArray<number | null> = [null, 20, 10, 5, 0];
 const FREQ_SCALE_KEY = "ditto-freq-scale";
 
 function handlesSpaceNatively(target: EventTarget | null): boolean {
@@ -367,7 +371,8 @@ function ClipBar({ waveRef, minimapHostRef }: ClipBarProps) {
 					</button>
 					<div class="clip-meta">
 						<span class="clip-name" title={clipActive ? (fileName.value ?? "") : ""}>
-							{parsedName?.stem ?? (isListening ? "Live recording..." : "No clip loaded")}
+							{parsedName?.stem ??
+								(isListening ? `Live · last ${liveWindowSec.value}s` : "No clip loaded")}
 						</span>
 						{parsedName?.ext && <span class="clip-ext tabular">{parsedName.ext}</span>}
 					</div>
@@ -378,11 +383,32 @@ function ClipBar({ waveRef, minimapHostRef }: ClipBarProps) {
 								key={sec}
 								type="button"
 								class="preset-btn tabular"
-								disabled={!clipReady || sec > durationSec.value + 0.05}
-								aria-pressed={clipReady && Math.abs(spanSec - sec) < 0.05}
+								disabled={clipReady ? sec > durationSec.value + 0.05 : clipActive}
+								aria-pressed={
+									clipReady ? Math.abs(spanSec - sec) < 0.05 : liveWindowSec.value === sec
+								}
 								onClick={() => waveRef.current?.applyPreset(sec)}
 							>
 								{sec}s
+							</button>
+						))}
+					</fieldset>
+				</div>
+				<div class="noise-bar">
+					<span class="noise-label">White noise (SNR)</span>
+					<fieldset class="noise-group">
+						<legend class="sr-only">White noise SNR presets</legend>
+						{NOISE_PRESETS.map((snr) => (
+							<button
+								key={snr === null ? "clean" : snr}
+								type="button"
+								class="preset-btn tabular"
+								aria-pressed={noiseSnrDb.value === snr}
+								onClick={() => {
+									noiseSnrDb.value = snr;
+								}}
+							>
+								{snr === null ? "Clean" : `${snr} dB`}
 							</button>
 						))}
 					</fieldset>
@@ -434,33 +460,36 @@ export function App({ logoLightSrc, logoDarkSrc }: { logoLightSrc: string; logoD
 	};
 
 	return (
-		<section
-			class="poster-stage"
-			data-phase={phase.value}
-			data-playing={String(playing.value)}
-			data-drop={dropOver ? "over" : "none"}
-		>
-			<Masthead
-				logoLightSrc={logoLightSrc}
-				logoDarkSrc={logoDarkSrc}
-				waveRef={waveRef}
-				onToggleTheme={toggleTheme}
-			/>
+		<>
+			<section
+				class="poster-stage"
+				data-phase={phase.value}
+				data-playing={String(playing.value)}
+				data-drop={dropOver ? "over" : "none"}
+			>
+				<Masthead
+					logoLightSrc={logoLightSrc}
+					logoDarkSrc={logoDarkSrc}
+					waveRef={waveRef}
+					onToggleTheme={toggleTheme}
+				/>
 
-			<div class="poster-band plot-band">
-				<div class="poster-frame plot-frame">
-					<Waveform waveRef={waveRef} minimapHostRef={minimapHostRef} />
-					<Spectrum onToggleScale={handleToggleScale} />
-					<div class="drop-overlay" aria-hidden="true">
-						<span class="drop-label">Drop audio</span>
+				<div class="poster-band plot-band">
+					<div class="poster-frame plot-frame">
+						<Waveform waveRef={waveRef} minimapHostRef={minimapHostRef} />
+						<Spectrum onToggleScale={handleToggleScale} />
+						<div class="drop-overlay" aria-hidden="true">
+							<span class="drop-label">Drop audio</span>
+						</div>
 					</div>
 				</div>
-			</div>
 
-			<SignalStrip />
-			<ClipBar waveRef={waveRef} minimapHostRef={minimapHostRef} />
-			<TrackRows />
-		</section>
+				<SignalStrip />
+				<ClipBar waveRef={waveRef} minimapHostRef={minimapHostRef} />
+				<TrackRows />
+				<SpectrogramBand />
+			</section>
+		</>
 	);
 }
 

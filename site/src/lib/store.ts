@@ -35,14 +35,32 @@ export interface EngineResult {
 	features: number;
 	ms: number;
 	score: number; // 0..100
+	votes: number;
+	ratio: number;
+	threshold: number;
 	match: EngineMatch | null;
+}
+
+export interface SpectrogramViz {
+	spec: Float32Array;
+	nBins: number;
+	nFrames: number;
+	peaks: Uint16Array; // flat [t0, f0, t1, f1, ...]
+	fanOut: number;
+	durationSec: number;
+}
+
+export type SpecVizMap = Record<"stft" | "cqt", SpectrogramViz | null>;
+
+export function emptySpecViz(): SpecVizMap {
+	return { stft: null, cqt: null };
 }
 
 export type TrackState = EngineResult | "pending" | null;
 export type ResultsMap = Record<FrontendId, TrackState>;
 
 export function emptyResults(): ResultsMap {
-	return { stft: null, cqt: null, nn: null };
+	return { stft: null, cqt: null };
 }
 
 const IDLE_STATUS = "Listen, or drop a track.";
@@ -56,6 +74,9 @@ export const statusText = signal<string | null>(IDLE_STATUS);
 export const fileName = signal<string | null>(null);
 export const durationSec = signal(0);
 export const activeWindow = signal<ClipWindow>({ startSec: 0, endSec: 0 });
+export const liveWindowSec = signal<number>(5);
+export const noiseSnrDb = signal<number | null>(null);
+export const showLandmarks = signal<boolean>(false);
 
 export const elapsedText = signal("-");
 export const rmsText = signal("-");
@@ -65,17 +86,26 @@ export const avgSpectrum = signal<SpectrumData | null>(null);
 export const liveSpectrum = signal<SpectrumData | null>(null);
 
 export const selection = signal<AudioSelection | null>(null);
+let selectionGenSeq = 0;
+export function nextSelectionGen(): number {
+	return ++selectionGenSeq;
+}
 export const results = signal<ResultsMap>(emptyResults());
 export const resultsStale = signal(false);
+export const specViz = signal<SpecVizMap>(emptySpecViz());
 
 export function setEngineResult(id: FrontendId, value: TrackState): void {
 	resultsStale.value = false;
 	results.value = { ...results.peek(), [id]: value };
 }
 
+export function setSpecViz(id: "stft" | "cqt", value: SpectrogramViz | null): void {
+	specViz.value = { ...specViz.peek(), [id]: value };
+}
+
 export function markResultsStale(): void {
 	const r = results.value;
-	if (r.stft || r.cqt || r.nn) {
+	if (r.stft || r.cqt) {
 		resultsStale.value = true;
 	}
 }
@@ -99,5 +129,6 @@ export function resetStore(): void {
 	liveSpectrum.value = null;
 	results.value = emptyResults();
 	resultsStale.value = false;
+	specViz.value = emptySpecViz();
 	statusText.value = IDLE_STATUS;
 }
