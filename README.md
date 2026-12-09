@@ -1,6 +1,6 @@
 # ditto
 
-Shazam-style audio fingerprinting comparing STFT, CQT, and NN front ends.
+Shazam-style audio fingerprinting comparing STFT and CQT front ends.
 
 EE 342 final project by Vsevolod Kutsyn and Eric Liu.
 
